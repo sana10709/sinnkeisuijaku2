@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>神経衰弱ゲーム（タイマー付き）</title>
+
+<style>
+body{
+    font-family:sans-serif;
+    text-align:center;
+    background:#2c3e50;
+    color:white;
+}
+
+h1{
+    margin:20px;
+}
+
+#game{
+    display:grid;
+    grid-template-columns: repeat(4, 80px);
+    gap:10px;
+    justify-content:center;
+    margin-top:20px;
+}
+
+.card{
+    width:80px;
+    height:80px;
+    background:#34495e;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:30px;
+    border-radius:10px;
+    cursor:pointer;
+}
+
+.open{
+    background:#ecf0f1;
+    color:black;
+}
+
+.matched{
+    background:#2ecc71;
+    color:white;
+    cursor:default;
+}
+
+button{
+    margin-top:20px;
+    padding:10px 20px;
+    font-size:16px;
+    border:none;
+    border-radius:10px;
+}
+
+#timer{
+    font-size:20px;
+    margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🧠 神経衰弱ゲーム</h1>
+<p id="status">カードを2枚めくろう！</p>
+<p id="timer">時間: 0 秒</p>
+
+<div id="game"></div>
+
+<button onclick="init()">リスタート</button>
+
+<script>
+const symbols = ["🍎","🍌","🍇","🍒","🍋","🍉","🥝","🍑"];
+let cards = [];
+let first = null;
+let second = null;
+let lock = false;
+
+let startTime;
+let timerInterval;
+
+function shuffle(array){
+    return array.sort(()=>Math.random()-0.5);
+}
+
+function init(){
+    const game = document.getElementById("game");
+    game.innerHTML = "";
+    cards = shuffle([...symbols, ...symbols]);
+    first = null;
+    second = null;
+    lock = false;
+
+    clearInterval(timerInterval);
+    document.getElementById("timer").innerText = "時間: 0 秒";
+    startTime = null;
+
+    cards.forEach((symbol, index)=>{
+        const div = document.createElement("div");
+        div.className = "card";
+        div.dataset.symbol = symbol;
+        div.innerText = "?";
+
+        div.onclick = () => flip(div);
+
+        game.appendChild(div);
+    });
+}
+
+function startTimer(){
+    startTime = Date.now();
+    timerInterval = setInterval(()=>{
+        const now = Date.now();
+        const sec = Math.floor((now - startTime)/1000);
+        document.getElementById("timer").innerText = "時間: " + sec + " 秒";
+    }, 200);
+}
+
+function flip(card){
+    if(lock) return;
+    if(card.classList.contains("open") || card.classList.contains("matched")) return;
+
+    // 最初の1枚目でタイマースタート
+    if(!startTime){
+        startTimer();
+    }
+
+    card.classList.add("open");
+    card.innerText = card.dataset.symbol;
+
+    if(!first){
+        first = card;
+    }else{
+        second = card;
+        lock = true;
+
+        if(first.dataset.symbol === second.dataset.symbol){
+            first.classList.add("matched");
+            second.classList.add("matched");
+            reset();
+        }else{
+            setTimeout(()=>{
+                first.classList.remove("open");
+                second.classList.remove("open");
+                first.innerText = "?";
+                second.innerText = "?";
+                reset();
+            }, 800);
+        }
+    }
+}
+
+function reset(){
+    first = null;
+    second = null;
+    lock = false;
+
+    if(document.querySelectorAll(".matched").length === cards.length){
+        clearInterval(timerInterval);
+        document.getElementById("status").innerText = "クリア！🎉";
+    }
+}
+
+init();
+</script>
+
+</body>
+</html>
